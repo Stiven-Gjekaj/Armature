@@ -43,7 +43,8 @@ These come from the four apps. Each one had a fault as its reason.
 - **The checks of the certificates have no off switch.** The user can trust one
   host. The app cannot trust all hosts.
 - **mbedTLS has its thread locks on.** Many connections share one random
-  generator. In ZettaLite the locks are off, and that is a fault.
+  generator. With no locks, two threads can free the same memory and stop
+  the app. A test in ZettaLite showed this.
 - **`Authorization` and `Cookie` stay with their host.** In ZettaLite, all
   headers go with a redirect. A kit does not know what the headers hold.
 - **TLS 1.2 is the newest version.** ZettaLite made this choice, and the servers
