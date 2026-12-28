@@ -1,0 +1,168 @@
+#import "AMHLSServer.h"
+#include <arpa/inet.h>
+#include <netinet/in.h>
+#include <sys/socket.h>
+#include <unistd.h>
+
+// The longest request head that the server reads.
+static const size_t AMMaxRequestHead = 8192;
+
+@interface AMHLSServer ()
+@property (nonatomic) uint16_t port;
+@property (nonatomic) int listenSocket;
+@property (nonatomic, strong) dispatch_source_t acceptSource;
+@property (nonatomic, strong) dispatch_queue_t queue;
+@property (nonatomic, strong) NSMutableDictionary *sources;
+@property (nonatomic) NSUInteger nextId;
+@end
+
+@implementation AMHLSServer
+
++ (instancetype)shared {
+    static AMHLSServer *shared;
+    static dispatch_once_t once;
+    dispatch_once(&once, ^{ shared = [AMHLSServer new]; });
+    return shared;
+}
+
+- (instancetype)init {
+    if ((self = [super init])) {
+        _listenSocket = -1;
+        _sources = [NSMutableDictionary dictionary];
+        _queue = dispatch_queue_create("AMHLSServer.accept", DISPATCH_QUEUE_SERIAL);
+    }
+    return self;
+}
+
+- (BOOL)start:(NSError **)error {
+    if (self.listenSocket >= 0) return YES;
+    int fd = socket(AF_INET, SOCK_STREAM, 0);
+    if (fd < 0) {
+        if (error) *error = [NSError errorWithDomain:NSPOSIXErrorDomain code:errno userInfo:nil];
+        return NO;
+    }
+    int yes = 1;
+    setsockopt(fd, SOL_SOCKET, SO_REUSEADDR, &yes, sizeof(yes));
+    setsockopt(fd, SOL_SOCKET, SO_NOSIGPIPE, &yes, sizeof(yes));
+    struct sockaddr_in address;
+    memset(&address, 0, sizeof(address));
+    address.sin_len = sizeof(address);
+    address.sin_family = AF_INET;
+    address.sin_addr.s_addr = htonl(INADDR_LOOPBACK);
+    address.sin_port = 0;  // The system picks a free port.
+    socklen_t length = sizeof(address);
+    if (bind(fd, (struct sockaddr *)&address, sizeof(address)) != 0 || listen(fd, 16) != 0 ||
+        getsockname(fd, (struct sockaddr *)&address, &length) != 0) {
+        if (error) *error = [NSError errorWithDomain:NSPOSIXErrorDomain code:errno userInfo:nil];
+        close(fd);
+        return NO;
+    }
+    self.listenSocket = fd;
+    self.port = ntohs(address.sin_port);
+    dispatch_source_t source = dispatch_source_create(DISPATCH_SOURCE_TYPE_READ, (uintptr_t)fd, 0, self.queue);
+    __weak AMHLSServer *weakSelf = self;
+    dispatch_source_set_event_handler(source, ^{
+        int client = accept(fd, NULL, NULL);
+        if (client < 0) return;
+        int on = 1;
+        setsockopt(client, SOL_SOCKET, SO_NOSIGPIPE, &on, sizeof(on));
+        // Each connection gets its own thread from the global queue, because
+        // a segment can wait for the network.
+        dispatch_async(dispatch_get_global_queue(DISPATCH_QUEUE_PRIORITY_HIGH, 0), ^{
+            AMHLSServer *server = weakSelf;
+            if (server) [server serve:client];
+            else close(client);
+        });
+    });
+    dispatch_source_set_cancel_handler(source, ^{ close(fd); });
+    self.acceptSource = source;
+    dispatch_resume(source);
+    return YES;
+}
+
+- (void)dealloc {
+    [self stop];
+}
+
+- (void)stop {
+    if (self.acceptSource) dispatch_source_cancel(self.acceptSource);
+    self.acceptSource = nil;
+    self.listenSocket = -1;
+}
+
+- (NSURL *)addSource:(id<AMHLSSource>)source {
+    NSString *key;
+    @synchronized (self.sources) {
+        key = [NSString stringWithFormat:@"s%lu", (unsigned long)++self.nextId];
+        self.sources[key] = source;
+    }
+    return [NSURL URLWithString:[NSString stringWithFormat:@"http://127.0.0.1:%u/%@/index.m3u8", self.port, key]];
+}
+
+- (void)removeSource:(id<AMHLSSource>)source {
+    @synchronized (self.sources) {
+        for (NSString *key in [self.sources allKeysForObject:source]) [self.sources removeObjectForKey:key];
+    }
+}
+
+static BOOL AMWriteAll(int fd, const void *bytes, size_t length) {
+    const uint8_t *p = bytes;
+    while (length > 0) {
+        ssize_t n = write(fd, p, length);
+        if (n <= 0) return NO;
+        p += n;
+        length -= (size_t)n;
+    }
+    return YES;
+}
+
+static void AMRespond(int fd, int status, NSString *reason, NSString *type, NSData *body, BOOL headOnly) {
+    NSString *head = [NSString stringWithFormat:@"HTTP/1.1 %d %@\r\nContent-Type: %@\r\nContent-Length: %lu\r\n"
+                                                @"Cache-Control: no-cache\r\nConnection: close\r\n\r\n",
+                                                status, reason, type, (unsigned long)body.length];
+    NSData *headData = [head dataUsingEncoding:NSASCIIStringEncoding];
+    if (AMWriteAll(fd, headData.bytes, headData.length) && !headOnly) AMWriteAll(fd, body.bytes, body.length);
+}
+
+- (void)serve:(int)fd {
+    @autoreleasepool {
+        NSMutableData *request = [NSMutableData data];
+        uint8_t buffer[1024];
+        while (request.length < AMMaxRequestHead) {
+            ssize_t n = read(fd, buffer, sizeof(buffer));
+            if (n <= 0) break;
+            [request appendBytes:buffer length:(size_t)n];
+            if ([request rangeOfData:[NSData dataWithBytes:"\r\n\r\n" length:4] options:0
+                               range:NSMakeRange(0, request.length)].location != NSNotFound) break;
+        }
+        NSString *text = [[NSString alloc] initWithData:request encoding:NSASCIIStringEncoding];
+        NSArray *words = [[[text componentsSeparatedByString:@"\r\n"] firstObject] componentsSeparatedByString:@" "];
+        NSString *method = words.count >= 2 ? words[0] : nil;
+        NSString *path = words.count >= 2 ? words[1] : nil;
+        BOOL head = [method isEqualToString:@"HEAD"];
+        if (!head && ![method isEqualToString:@"GET"]) {
+            AMRespond(fd, 405, @"Method Not Allowed", @"text/plain", nil, NO);
+            close(fd);
+            return;
+        }
+        // The path is "/<session>/<file>". The file can have more parts.
+        NSArray *parts = [path componentsSeparatedByString:@"/"];
+        id<AMHLSSource> source = nil;
+        NSString *file = nil;
+        if (parts.count >= 3 && [parts[0] length] == 0) {
+            @synchronized (self.sources) {
+                source = self.sources[parts[1]];
+            }
+            file = [[parts subarrayWithRange:NSMakeRange(2, parts.count - 2)] componentsJoinedByString:@"/"];
+        }
+        NSString *type = @"text/plain";
+        NSInteger status = 404;
+        NSData *body = source ? [source dataForPath:file contentType:&type status:&status] : nil;
+        if (status == 200 && body) AMRespond(fd, 200, @"OK", type, body, head);
+        else if (status == 502) AMRespond(fd, 502, @"Bad Gateway", @"text/plain", nil, head);
+        else AMRespond(fd, 404, @"Not Found", @"text/plain", nil, head);
+        close(fd);
+    }
+}
+
+@end
