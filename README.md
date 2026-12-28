@@ -31,8 +31,9 @@ _One config file, one command, modern HTTPS_
 ---
 
 > [!NOTE]
-> **Version 0.1.0 has no release yet.** The tests pass on the Mac. Nobody ran
-> the kit on a phone yet. [TODO.md](TODO.md) lists the open work.
+> **This is version 1.0.0.** The tests pass on the Mac. Nobody ran the kit on a
+> phone yet. [TODO.md](TODO.md) lists the open work.
+> [CHANGELOG.md](CHANGELOG.md) lists the changes of each version.
 > [docs/decisions.md](docs/decisions.md) holds each decision and its reason.
 
 ---

@@ -2,7 +2,7 @@
 
 The reason for each choice is in [docs/decisions.md](docs/decisions.md).
 
-## Before the first release
+## Next: the phone
 
 - Install a new app on the iPhone 4S and open it.
 - Run the tests of each module on the phone:
