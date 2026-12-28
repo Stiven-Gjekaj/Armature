@@ -38,7 +38,8 @@ need_sdk() {
     [ -d "$SDK" ] || die "there is no SDK at $SDK
 Get iPhoneOS9.3.sdk.tar.xz from https://github.com/theos/sdks/releases, unpack
 it into sdks/, and run fix-sdk.sh one time. IOS_SDK can name another place."
-    grep -q '_NSURLConnection,' "$SDK/System/Library/Frameworks/Foundation.framework/Foundation.tbd" ||
+    # fix-sdk.sh makes this file last.
+    [ -f "$SDK/usr/lib/system/liblaunch.tbd" ] ||
         die "the SDK is not ready. Run $KITDIR/tools/fix-sdk.sh one time."
 }
 

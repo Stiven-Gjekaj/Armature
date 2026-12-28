@@ -36,3 +36,18 @@ for name in bcmp bzero memccpy memchr memcmp memcpy memmove memset \
         NAME="_$name" perl -0pi -e 's/(symbols:\s*\[\s*)/$1$ENV{NAME}, /' "$LIBC"
     fi
 done
+
+# libSystem re-exports liblaunch, but the SDK has no stub of it. The linker of
+# Xcode 27 gives a warning. An older linker stops. Add a stub with no symbols.
+LAUNCH="$SDK/usr/lib/system/liblaunch.tbd"
+if [ ! -f "$LAUNCH" ]; then
+    cat >"$LAUNCH" <<'TBD'
+---
+archs:                 [ armv7, armv7s, arm64 ]
+platform:              ios
+install-name:          /usr/lib/system/liblaunch.dylib
+current-version:       1
+compatibility-version: 1
+...
+TBD
+fi
