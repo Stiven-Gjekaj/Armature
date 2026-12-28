@@ -1,0 +1,32 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+
+permissions:
+  contents: read
+
+jobs:
+  test:
+    runs-on: macos-26
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install --quiet shellcheck actionlint dpkg
+      - run: .github/get-sdk.sh
+      - run: tests/run.sh --all
+        env:
+          AM_LIVE: "1"
+
+  publish:
+    needs: test
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v5
+      - run: .github/release.sh "$GITHUB_REF_NAME"
+      - run: gh release create "$GITHUB_REF_NAME" --verify-tag --title "Armature ${GITHUB_REF_NAME#v}" --notes-file build/release/notes.md build/release/armature-*
+        env:
+          GH_TOKEN: ${{ github.token }}
