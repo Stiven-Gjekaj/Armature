@@ -132,7 +132,8 @@ load_modules() {
 }
 
 # Run the build script of a module, when it did not run with the same inputs.
-# The script gets TARGET ("phone" or "mac") and OUT, an empty directory.
+# The script gets TARGET ("phone" or "mac") and OUT, an empty directory. It has a
+# low priority, because a large library uses all the cores for minutes.
 build_module() {
     if [ "$TARGET" = phone ]; then need_sdk; fi
     stamp=$({
@@ -147,6 +148,6 @@ build_module() {
     mkdir -p "$3" build/dl
     # shellcheck disable=SC2086
     MODULE="$ROOT/$2" OUT="$ROOT/$3" DL=${ARMATURE_DL:-$ROOT/build/dl} TARGET=$TARGET \
-        sh "$2/$MODULE_BUILD" $MODULE_OPTIONS >&2 || die "the build of the module $1 failed"
+        nice sh "$2/$MODULE_BUILD" $MODULE_OPTIONS >&2 || die "the build of the module $1 failed"
     echo "$stamp" >"$3/stamp"
 }
