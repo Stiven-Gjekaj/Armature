@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1020 240" width="510" height="120">
+  <!-- The logo of Armature: the mark and the name.
+       A dark outline is below the light letters, so the logo reads on white and on dark backgrounds. -->
+  <defs>
+    <linearGradient id="case" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#4a525d"/>
+      <stop offset="1" stop-color="#1b1f25"/>
+    </linearGradient>
+    <linearGradient id="copper" x1="0" y1="20" x2="0" y2="98" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffc38a"/>
+      <stop offset="1" stop-color="#c4622a"/>
+    </linearGradient>
+    <radialGradient id="joint" cx="0.4" cy="0.35" r="0.7">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#9aa7b8"/>
+    </radialGradient>
+    <linearGradient id="word" x1="0" y1="0" x2="0" y2="100" gradientUnits="userSpaceOnUse">
+      <stop offset="0" stop-color="#ffffff"/>
+      <stop offset="1" stop-color="#b4bfcc"/>
+    </linearGradient>
+    <!-- The center lines of the letters. The height is 100 units. -->
+    <g id="letters" fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path transform="translate(0 0)" d="M8 89 L40 11 L72 89 M19 62 H61"/>
+      <path transform="translate(92 0)" d="M11 89 V11 H42 A22 22 0 0 1 42 55 H11 M40 55 L66 89"/>
+      <path transform="translate(180 0)" d="M11 89 V11 L46 62 L81 11 V89"/>
+      <path transform="translate(284 0)" d="M8 89 L40 11 L72 89 M19 62 H61"/>
+      <path transform="translate(376 0)" d="M4 11 H70 M37 11 V89"/>
+      <path transform="translate(462 0)" d="M11 11 V59 A30 30 0 0 0 71 59 V11"/>
+      <path transform="translate(556 0)" d="M11 89 V11 H42 A22 22 0 0 1 42 55 H11 M40 55 L66 89"/>
+      <path transform="translate(644 0)" d="M60 11 H11 V89 H60 M11 50 H53"/>
+    </g>
+  </defs>
+  <g transform="scale(2)">
+    <rect width="120" height="120" rx="26" fill="url(#case)"/>
+    <rect x="0.75" y="0.75" width="118.5" height="118.5" rx="25.25" fill="none" stroke="#6d7886" stroke-width="1.5"/>
+    <g fill="none" stroke-linecap="round" stroke-linejoin="round">
+      <path d="M28 96 L60 28 L92 96 M43 62 H77 M43 62 L60 96 L77 62" stroke="#000000" stroke-opacity="0.4" stroke-width="9"/>
+      <path d="M43 60 L60 94 L77 60" stroke="#8195af" stroke-width="5"/>
+      <path d="M28 94 L60 26 L92 94 M43 60 H77" stroke="url(#copper)" stroke-width="9"/>
+    </g>
+    <g fill="url(#joint)" stroke="#1b1f25" stroke-width="2">
+      <circle cx="60" cy="26" r="6"/>
+      <circle cx="43" cy="60" r="6"/>
+      <circle cx="77" cy="60" r="6"/>
+      <circle cx="28" cy="94" r="6"/>
+      <circle cx="60" cy="94" r="6"/>
+      <circle cx="92" cy="94" r="6"/>
+    </g>
+    <path d="M4 26 Q4 4 26 4 H94 Q116 4 116 26 V34 Q60 52 4 34 Z" fill="#ffffff" fill-opacity="0.1"/>
+  </g>
+  <g transform="translate(280 70)">
+    <use href="#letters" stroke="#1b1f25" stroke-width="24"/>
+    <use href="#letters" stroke="url(#word)" stroke-width="13"/>
+  </g>
+</svg>
