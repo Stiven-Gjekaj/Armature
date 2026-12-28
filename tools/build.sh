@@ -51,10 +51,5 @@ while [ $# -gt 0 ]; do
     shift
 done
 
-# The stub of liblaunch in the SDK gives a warning in each link. Hide only
-# that line, and keep the status of the linker.
-STATUS=0
 clang -target armv7-apple-ios6.0 -isysroot "$SDK" -Wno-incompatible-sysroot \
-    $OBJECTS $LINK -o "$OUT" 2>"$DIR/link.log" || STATUS=$?
-grep -v 'liblaunch.dylib' "$DIR/link.log" >&2 || true
-exit $STATUS
+    $OBJECTS $LINK -o "$OUT"
