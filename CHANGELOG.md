@@ -1,11 +1,11 @@
 # Changelog
 
 Each version has an entry here, newest first. A version is
-`MAJOR.MINOR.PATCH`. Before 1.0.0, a new minor number can break an app.
+`MAJOR.MINOR.PATCH`. A new major number can break an app.
 
-## 0.1.0
+## 1.0.0
 
-The first version.
+The first version. The tests pass on the Mac. The kit did not run on a phone yet.
 
 - One set of build tools for the four apps, with one file for the options.
 - `armature new` makes an app with a test.
