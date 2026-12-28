@@ -1,0 +1,44 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # The checks that do not need the SDK.
+  mac:
+    runs-on: macos-26
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install --quiet shellcheck actionlint
+      - run: tests/run.sh
+        env:
+          AM_LIVE: "1"
+
+  # The builds for armv7. The SDK belongs to Apple, so it comes from the Theos
+  # project for each run. It does not go into a cache or an artifact.
+  armv7:
+    runs-on: macos-26
+    timeout-minutes: 60
+    strategy:
+      fail-fast: false
+      matrix:
+        part:
+          - tests/apps.sh
+          - tests/contributing.sh
+          - tests/ffmpeg.sh audio
+          - tests/ffmpeg.sh full
+    steps:
+      - uses: actions/checkout@v5
+      - run: brew install --quiet dpkg
+      - run: .github/get-sdk.sh
+      - run: ${{ matrix.part }}
