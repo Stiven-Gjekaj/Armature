@@ -1,20 +1,20 @@
 <div align="center">
 
-<img src="assets/brand/logo.svg" alt="Armature" width="440">
+![Armature](assets/banner.svg)
 
 ### A developer kit for iOS 6 apps on armv7
 
 _One config file, one command, modern HTTPS_
 
-![iOS 6](https://img.shields.io/badge/ios-6.0-8195af?style=for-the-badge&logo=apple&logoColor=ffffff)
-![armv7](https://img.shields.io/badge/armv7-c4622a?style=for-the-badge)
-![Objective-C](https://img.shields.io/badge/objective--c-3a3f47?style=for-the-badge)
-![Shell](https://img.shields.io/badge/posix_shell-4a525d?style=for-the-badge&logo=gnubash&logoColor=ffffff)
-![mbedTLS](https://img.shields.io/badge/mbedtls-3.6-6d7886?style=for-the-badge)
-![FFmpeg](https://img.shields.io/badge/ffmpeg-7.1-007808?style=for-the-badge&logo=ffmpeg&logoColor=ffffff)
-![Cydia](https://img.shields.io/badge/cydia-6d83a2?style=for-the-badge)
-[![GPL-3.0 licence](https://img.shields.io/badge/gpl--3.0_licence-3a3f47?style=for-the-badge)](LICENSE)
-[![Ko-fi](https://img.shields.io/badge/ko--fi-support_this_project-f26a1b?style=for-the-badge&logo=ko-fi&logoColor=ffffff)](https://ko-fi.com/stivengjekaj)
+![iOS 6](https://img.shields.io/badge/ios_6-ffc266?style=for-the-badge&logo=apple&logoColor=030712)
+![armv7](https://img.shields.io/badge/armv7-fda651?style=for-the-badge&logoColor=030712)
+![Objective-C](https://img.shields.io/badge/objective--c-fb8b3c?style=for-the-badge&logoColor=030712)
+![Shell](https://img.shields.io/badge/posix_shell-f27946?style=for-the-badge&logo=gnubash&logoColor=030712)
+![mbedTLS](https://img.shields.io/badge/mbedtls_3.6-e8664f?style=for-the-badge&logoColor=030712)
+![FFmpeg](https://img.shields.io/badge/ffmpeg_7.1-c87985?style=for-the-badge&logo=ffmpeg&logoColor=030712)
+![Cydia](https://img.shields.io/badge/cydia-a78bba?style=for-the-badge&logoColor=030712)
+[![GPL-3.0 licence](https://img.shields.io/badge/gpl--3.0_licence-939fc6?style=for-the-badge&logoColor=030712)](LICENSE)
+[![Ko-fi](https://img.shields.io/badge/ko--fi-support_this_project-7fa3d1?style=for-the-badge&logo=ko-fi&logoColor=030712)](https://ko-fi.com/stivengjekaj)
 
 <p align="center">
   <a href="#overview"><b>Overview</b></a> |
