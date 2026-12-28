@@ -1,0 +1,138 @@
+#!/bin/sh
+# Make an app with the kit, add a module to an app, and update the kit in an
+# app.
+# Usage:
+#   armature new NAME DIR [--id BUNDLE_ID] [--module MODULE] ...
+#   armature add DIR MODULE
+#   armature update DIR
+#   armature modules
+set -e
+
+HOME_DIR=$(cd "$(dirname "$0")" && pwd)
+
+usage() {
+    sed -n 's/^#   /  /p' "$0" >&2
+    exit 2
+}
+
+die() {
+    echo "armature: $*" >&2
+    exit 1
+}
+
+check_module() {
+    case "$1" in "" | */* | .*) die "bad module name: $1" ;; esac
+    [ -f "$HOME_DIR/modules/$1/module.conf" ] || die "there is no module $1. Run: armature modules"
+}
+
+# Print the SHA-256 of each file of the kit in the app.
+sums() {
+    (cd "$1/kit" && find . -type f ! -name .DS_Store ! -path ./SUMS -print0 | LC_ALL=C sort -z | xargs -0 shasum -a 256)
+}
+
+# copy_module DIR MODULE
+copy_module() {
+    mkdir -p "$1/kit/modules"
+    rm -rf "$1/kit/modules/$2"
+    cp -R "$HOME_DIR/modules/$2" "$1/kit/modules/$2"
+}
+
+# copy_kit DIR copies everything but the modules.
+copy_kit() {
+    mkdir -p "$1/kit"
+    for item in tools testing docs LICENSE THIRD-PARTY.md README.md VERSION; do
+        rm -rf "${1:?}/kit/$item"
+        if [ -e "$HOME_DIR/$item" ]; then cp -R "$HOME_DIR/$item" "$1/kit/$item"; fi
+    done
+}
+
+# Stop when a file of the kit in the app is not as the kit wrote it.
+check_unchanged() {
+    [ -f "$1/kit/SUMS" ] || die "there is no app with the kit in $1"
+    CHANGED=$(cd "$1/kit" && shasum -a 256 -c SUMS 2>/dev/null | sed -n 's/: FAILED.*//p')
+    [ -z "$CHANGED" ] || die "these files in $1/kit have changes, and this command would remove them:
+$CHANGED
+Put the changes into the kit first, or restore the files."
+}
+
+new() {
+    [ $# -ge 2 ] || usage
+    NAME=$1 DIR=$2 ID="" MODULES=""
+    shift 2
+    while [ $# -gt 0 ]; do
+        [ $# -ge 2 ] || usage
+        case "$1" in
+            --id) ID=$2 ;;
+            --module) check_module "$2"; MODULES="${MODULES:+$MODULES }$2" ;;
+            *) usage ;;
+        esac
+        shift 2
+    done
+    case "$NAME" in "" | *[!A-Za-z0-9]*) die "NAME can have only letters and digits" ;; esac
+    [ -n "$ID" ] || ID="com.example.$(echo "$NAME" | tr '[:upper:]' '[:lower:]')"
+    case "$ID" in *[!a-z0-9.-]*) die "BUNDLE_ID can have only lower case letters, digits, . and -" ;; esac
+    if [ -e "$DIR" ] && [ -n "$(ls -A "$DIR" 2>/dev/null || echo file)" ]; then die "$DIR is not empty"; fi
+    # app.conf is a shell file, so keep only plain characters of the name.
+    AUTHOR=$(git config user.name 2>/dev/null | tr -d '"$`\\&|') || AUTHOR=""
+
+    mkdir -p "$DIR"
+    cp -R "$HOME_DIR/template/." "$DIR/"
+    mv "$DIR/gitignore" "$DIR/.gitignore"
+    for file in app.conf README.md resources/Info.plist; do
+        sed "s|@NAME@|$NAME|g; s|@ID@|$ID|g; s|@AUTHOR@|$AUTHOR|g; s|@MODULES@|$MODULES|g" \
+            "$DIR/$file" >"$DIR/$file.new"
+        mv "$DIR/$file.new" "$DIR/$file"
+    done
+    copy_kit "$DIR"
+    for module in $MODULES; do copy_module "$DIR" "$module"; done
+    sums "$DIR" >"$DIR/kit/SUMS"
+    if [ -d "$HOME_DIR/sdks/iPhoneOS9.3.sdk" ]; then
+        mkdir -p "$DIR/sdks"
+        ln -s "$(cd "$HOME_DIR/sdks/iPhoneOS9.3.sdk" && pwd -P)" "$DIR/sdks/iPhoneOS9.3.sdk"
+    else
+        echo "armature: put iPhoneOS9.3.sdk in $DIR/sdks. README.md tells where to get it." >&2
+    fi
+    echo "$NAME is in $DIR. Next: cd there and run kit/tools/test.sh, then kit/tools/install.sh"
+}
+
+add() {
+    [ $# -eq 2 ] || usage
+    check_module "$2"
+    check_unchanged "$1"
+    [ ! -d "$1/kit/modules/$2" ] || die "the app has the module $2 already"
+    [ "$(cat "$1/kit/VERSION")" = "$(cat "$HOME_DIR/VERSION")" ] || die "the kit in the app has another version. Run: armature update $1"
+    OLD=$(sed -n 's/^MODULES="\(.*\)".*/\1/p' "$1/app.conf")
+    grep -q '^MODULES="' "$1/app.conf" || die "app.conf has no line with MODULES=\"...\""
+    copy_module "$1" "$2"
+    sed "s|^MODULES=\".*\"|MODULES=\"${OLD:+$OLD }$2\"|" "$1/app.conf" >"$1/app.conf.new"
+    mv "$1/app.conf.new" "$1/app.conf"
+    sums "$1" >"$1/kit/SUMS"
+    echo "The app has the module $2. Read kit/modules/$2/README.md"
+}
+
+update() {
+    [ $# -eq 1 ] || usage
+    check_unchanged "$1"
+    copy_kit "$1"
+    for dir in "$1"/kit/modules/*/; do
+        module=$(basename "$dir")
+        # A module that only the app has stays as it is.
+        if [ -f "$HOME_DIR/modules/$module/module.conf" ]; then copy_module "$1" "$module"; fi
+    done
+    sums "$1" >"$1/kit/SUMS"
+    echo "The kit in $1 has the version $(cat "$HOME_DIR/VERSION")"
+}
+
+modules() {
+    for conf in "$HOME_DIR"/modules/*/module.conf; do
+        printf '%-10s %s\n' "$(basename "$(dirname "$conf")")" "$(sed -n '1s/^# //p' "$conf")"
+    done
+}
+
+[ $# -ge 1 ] || usage
+command=$1
+shift
+case "$command" in
+    new | add | update | modules) "$command" "$@" ;;
+    *) usage ;;
+esac
