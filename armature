@@ -7,6 +7,8 @@
 #   armature update DIR
 #   armature modules
 set -e
+# In a UTF-8 locale, the range a-z of the shell also has the capital letters.
+export LC_ALL=C
 
 HOME_DIR=$(cd "$(dirname "$0")" && pwd)
 

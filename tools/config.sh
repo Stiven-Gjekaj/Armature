@@ -12,6 +12,8 @@
 # shellcheck disable=SC2034  # The tools use these variables.
 
 set -e
+# In a UTF-8 locale, the range a-z of the shell also has the capital letters.
+export LC_ALL=C
 
 TOOLS=$(cd "$(dirname "$0")" && pwd)
 KIT=$(dirname "$TOOLS")

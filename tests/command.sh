@@ -17,6 +17,8 @@ refuse "a build with no SDK tells where to get it" "https://github.com/theos/sdk
 refuse "new keeps a directory with files" "is not empty" "$A" new Bare "$T/bare"
 refuse "new refuses a bad name" "only letters" "$A" new "Bad Name" "$T/bad"
 refuse "new refuses a bad ID" "lower case" "$A" new Bad "$T/bad" --id io.Example.bad
+refuse "new refuses a bad ID in a UTF-8 locale" "lower case" \
+    env LC_ALL=en_US.UTF-8 "$A" new Bad "$T/bad" --id io.Example.bad
 refuse "new refuses an unknown module" "no module nothing" "$A" new Bad "$T/bad" --module nothing
 check "a refused command makes nothing" absent "$T/bad"
 
@@ -40,6 +42,7 @@ bad_conf() {
     cp "$T/bare/app.conf" "$T/bare/good.conf"
     echo "$1" >>"$T/bare/app.conf"
     refuse "app.conf refuses $1" "$2" "$T/bare/kit/tools/test.sh"
+    refuse "app.conf refuses $1 in a UTF-8 locale" "$2" env LC_ALL=en_US.UTF-8 "$T/bare/kit/tools/test.sh"
     mv "$T/bare/good.conf" "$T/bare/app.conf"
 }
 bad_conf 'APP_NAME="A B"' "APP_NAME"
