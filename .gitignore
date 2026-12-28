@@ -1,0 +1,9 @@
+# The SDK belongs to Apple. Do not put it in git.
+sdks
+
+# Build output
+build/
+*.o
+
+# The OS
+.DS_Store
