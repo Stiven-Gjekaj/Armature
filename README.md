@@ -45,10 +45,10 @@ current Xcode on a Mac, and it makes a package for Cydia. An armature is the
 frame inside a sculpture. This kit is the frame inside an app.
 
 It comes from four apps for the iPhone 4S:
-[RetroTube](https://github.com/Stiven-Gjekaj/RetroTube),
-[Groovelet](https://github.com/Stiven-Gjekaj/Groovelet),
-[ZettaLite](https://github.com/Stiven-Gjekaj/ZettaLite), and
-[RecTunnelX](https://github.com/Stiven-Gjekaj/RecTunnelX). Each one had its own
+[RetroTube](https://github.com/ZeroWarnings/RetroTube),
+[Groovelet](https://github.com/ZeroWarnings/Groovelet),
+[ZettaLite](https://github.com/ZeroWarnings/ZettaLite), and
+[RecTunnelX](https://github.com/ZeroWarnings/RecTunnelX). Each one had its own
 copy of the same scripts. The kit has one set, and one file with the options.
 
 The TLS of iOS 6 cannot speak to most servers of today. The kit brings mbedTLS
