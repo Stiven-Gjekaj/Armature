@@ -4,8 +4,7 @@ Read [AGENTS.md](AGENTS.md) for the rules of the text and of the commits. They
 apply to a person and to an agent.
 
 Read the [rules of the organization](https://github.com/ZeroWarnings/.github/blob/main/CONTRIBUTING.md)
-first: open one pull request at a time, run your change yourself, and know each
-line of it.
+before you open a pull request.
 
 Before you start, get the SDK as [README.md](README.md) shows. Before you make
 a pull request, run `tests/run.sh`.
